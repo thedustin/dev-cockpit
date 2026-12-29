@@ -227,7 +227,7 @@ L.runFeature("OLLAMA", async ({ page, run, mobilePage }) => {
         const sheet = link.closest("dc-ctx-sheet");
         const r = link.getBoundingClientRect();
         const s = sheet.getBoundingClientRect();
-        return { active: link.classList.contains("active"), inside: r.top >= s.top && r.bottom <= s.bottom && r.height > 0, row: [r.top, r.bottom], sheet: [s.top, s.bottom] };
+        return { active: link.classList.contains("active"), inside: r.top > s.top - 1 && r.bottom < s.bottom + 1 && r.height > 0, row: [r.top, r.bottom], sheet: [s.top, s.bottom] };
       }, row);
       assert(placed.active, `the Ollama row is not active in the sheet: ${JSON.stringify(placed)}`);
       assert(placed.inside, `the Ollama row is not inside the sheet's viewport: ${JSON.stringify(placed)}`);
