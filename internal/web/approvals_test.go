@@ -267,19 +267,19 @@ func TestADeniedOrUnansweredComposeRunsNothing(t *testing.T) {
 	if runs := f.composeRuns(); len(runs) != 0 {
 		t.Fatalf("a declined command ran: %+v", runs)
 	}
-	got, _ := f.s.assistants.Events().Get(trigger.ID)
-	if len(got.Pending) != 2 || got.Pending[0].Kind != assistant.ComposeKindDeclined {
-		t.Fatalf("the compose-declined events read %+v", got.Pending)
+	pending := f.waitPending(t, trigger.ID, 2)
+	if len(pending) != 2 || pending[0].Kind != assistant.ComposeKindDeclined {
+		t.Fatalf("the compose-declined events read %+v", pending)
 	}
 	// Each is named by its approval, so one handed again is the same event
 	// and the other approval's is another.
-	for _, ev := range got.Pending {
+	for _, ev := range pending {
 		if !strings.HasPrefix(ev.ID, "approval ") || !strings.HasSuffix(ev.ID, " "+assistant.ComposeKindDeclined) {
 			t.Fatalf("the event of a declined approval is named %q", ev.ID)
 		}
 	}
-	if got.Pending[0].ID == got.Pending[1].ID {
-		t.Fatalf("two approvals name their events alike, %q", got.Pending[0].ID)
+	if pending[0].ID == pending[1].ID {
+		t.Fatalf("two approvals name their events alike, %q", pending[0].ID)
 	}
 	f.waitNoQuestion(t)
 }
@@ -302,8 +302,8 @@ func TestAnApprovedCommandThatCannotStartFails(t *testing.T) {
 	if note.Note.Verdict != approval.Failed || !strings.Contains(note.Content, "a compose run is already under way here") {
 		t.Fatalf("the note reads %+v\n%s", note.Note, note.Content)
 	}
-	if got, _ := f.s.assistants.Events().Get(trigger.ID); len(got.Pending) != 1 || got.Pending[0].Kind != assistant.ComposeKindFailed {
-		t.Fatalf("the compose-failed event reads %+v", got.Pending)
+	if pending := f.waitPending(t, trigger.ID, 1); len(pending) != 1 || pending[0].Kind != assistant.ComposeKindFailed {
+		t.Fatalf("the compose-failed event reads %+v", pending)
 	}
 	if err := os.Remove(gate); err != nil {
 		t.Fatal(err)
