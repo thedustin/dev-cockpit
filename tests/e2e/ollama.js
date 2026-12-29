@@ -17,8 +17,8 @@ const path = require("path");
 // phone). Elements: dc-coder-select, dc-model-pick, dc-form-modal,
 // terminal-tabs, dc-steered-mark, dc-assistant.
 //
-// The instance MUST run with tests/e2e/fakes ahead of the real CLIs on PATH
-// and a scratch HOME, see the README: the fake ollama there appends every
+// The instance MUST run with tests/e2e/fakes/ollama-cli and tests/e2e/fakes
+// ahead of the real CLIs on PATH and a scratch HOME, see the README: the fake ollama appends every
 // argv to the file FAKE_OLLAMA_LOG names and runs the claude fake for
 // `launch claude`, and this runner reads that file through OLLAMA_LOG, so
 // the instance's log has to be mounted into the container. The Ollama server

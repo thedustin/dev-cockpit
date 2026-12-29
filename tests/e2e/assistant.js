@@ -711,9 +711,8 @@ L.runFeature("assistant", async ({ engine, browser, ctx, page, run, mobilePage, 
         inside: box.left >= 0 && box.right <= window.innerWidth && box.top >= 0 && box.bottom <= window.innerHeight,
       };
     }, MENU);
-    // No head line names the coder any more, the ring icon itself is that
-    // coder's own glyph: claude's is an svg with its own viewBox, never the
-    // font glyph the plus button carries.
+    // The ring icon is the coder's own glyph: claude's is an svg with its own
+    // viewBox, never the font glyph the plus button carries.
     const toggleIcon = await page.locator(MODEL_MENU).evaluate((button) => ({
       icon: !!button.querySelector("[data-assistant-ring-icon]"),
       tag: button.querySelector("[data-assistant-ring-icon]")?.tagName.toLowerCase() || "",
@@ -730,7 +729,8 @@ L.runFeature("assistant", async ({ engine, browser, ctx, page, run, mobilePage, 
       `the triggers select is off: ${JSON.stringify(shape)}`);
     assert(shape.labels.join("|") === "Chat|Effort|Checks|Effort|Triggers|Effort", `the three picks are not labelled in order, each with its effort: ${JSON.stringify(shape.labels)}`);
     assert(shape.chatValue === "" && shape.checkValue === "" && shape.triggerValue === "", `a fresh assistant starts on the coder's default: ${JSON.stringify(shape)}`);
-    assert(["Aliases, always the newest of each family.", "Aliases, always the newest of each family. ollama/ names run through Ollama, cloud models only."].includes(shape.hints),
+    // A host with a real ollama on PATH adds its own words behind the line.
+    assert(/^Aliases, always the newest of each family\.($| ollama\/ names run through Ollama, cloud models only\.($| \| ))/.test(shape.hints),
       `the one line under the picks is off: ${JSON.stringify(shape)}`);
     assert(shape.saveHidden && shape.typedHidden, `the no JS parts stand while the element runs: ${JSON.stringify(shape)}`);
     assert(shape.newWith === 0, `the ring menu still carries New with entries: ${JSON.stringify(shape)}`);
