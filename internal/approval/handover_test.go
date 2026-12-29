@@ -192,13 +192,14 @@ func TestTheNextProcessAsksWhetherAnApprovedRunStarted(t *testing.T) {
 		name    string
 		approve bool
 		run     Run
+		dies    bool
 		started bool
 		asked   int
 		want    Outcome
 	}{
-		{name: "died in a run that started", approve: true, started: true, asked: 1, want: went,
+		{name: "died in a run that started", approve: true, dies: true, started: true, asked: 1, want: went,
 			run: func() (string, error) { runtime.Goexit(); return "", nil }},
-		{name: "died in a run that never started", approve: true, asked: 1, want: cut,
+		{name: "died in a run that never started", approve: true, dies: true, asked: 1, want: cut,
 			run: func() (string, error) { runtime.Goexit(); return "", nil }},
 		{name: "a run that failed by its own word", approve: true, asked: 1, want: Outcome{Verdict: Failed, Text: "the directory is busy"},
 			run: counting(new(int), errors.New("the directory is busy"))},
@@ -214,17 +215,20 @@ func TestTheNextProcessAsksWhetherAnApprovedRunStarted(t *testing.T) {
 				t.Fatalf("the ask answered %v %v", waiting, err)
 			}
 			f.decide(t, askpass.Decision{Approved: c.approve})
+			// A run that came back is told before the process dies, so its end is
+			// taken from the hook: the register holds one a moment earlier, and
+			// the end told after that would read as the next process's.
+			if !c.dies {
+				f.ending(t)
+			}
 			for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
-				if left := f.service().load()["named-by-its-kind"]; left.Outcome != nil && (*left.Outcome == cut || *left.Outcome == c.want) {
+				if left := f.service().load()["named-by-its-kind"]; left.Outcome != nil {
 					break
 				}
 				if time.Now().After(deadline) {
 					t.Fatalf("the approval never stood under its id with an end: %+v", f.service().load())
 				}
 			}
-			f.mu.Lock()
-			f.endings = nil
-			f.mu.Unlock()
 
 			asked := 0
 			restart := func() *Service {
