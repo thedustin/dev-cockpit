@@ -624,17 +624,17 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
           return orig.call(this, type, fn, opts);
         };
       });
-      const boxes = () => page.$$eval(".attach-split-pane terminal-attach", (hosts) => hosts.map((host) => {
+      const readBoxes = () => [...document.querySelectorAll(".attach-split-pane terminal-attach")].map((host) => {
         const cs = getComputedStyle(host);
         const screen = host.querySelector(".xterm-screen");
         return {
           id: host.getAttribute("terminal-id").slice(0, 8),
           overflow: cs.overflow, x: cs.overflowX, y: cs.overflowY,
-          sw: host.scrollWidth, cw: host.clientWidth, sh: host.scrollHeight, ch: host.clientHeight,
-          barX: host.offsetHeight - host.clientHeight, barY: host.offsetWidth - host.clientWidth,
+          sw: host.scrollWidth, cw: host.clientWidth, sh: host.scrollHeight, ch: host.clientHeight, barX: host.offsetHeight - host.clientHeight, barY: host.offsetWidth - host.clientWidth,
           screenW: Math.round(screen?.getBoundingClientRect().width || 0), screenH: Math.round(screen?.getBoundingClientRect().height || 0),
         };
-      }));
+      });
+      const boxes = () => page.evaluate(readBoxes);
       const noBars = (list, label) => {
         for (const b of list) {
           assert(b.sw === b.cw && b.barY === 0 && b.barX === 0, `${label}: a pane shows a scrollbar: ${JSON.stringify(b)}`);
@@ -645,15 +645,16 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
         for (const m of members) await page.waitForSelector(`terminal-attach[terminal-id="${m}"] .xterm-screen canvas`, { timeout: 20000 });
         await sleep(1800);
       };
-      const oversize = () => page.evaluate(() => {
+      // An island takes its box back after 120ms, so the turn that feeds the size reads the canvas.
+      const oversize = () => page.evaluate((read) => {
         const seen = new Set();
         for (const h of [...window.__sizeHandlers].reverse()) {
           if (seen.has(h.url)) continue;
           seen.add(h.url);
           h.fn({ data: JSON.stringify({ cols: 300, rows: 120 }) });
         }
-        return seen.size;
-      });
+        return { fed: seen.size, grown: new Function(`return (${read})()`)() };
+      }, readBoxes.toString());
       const checkState = async (members, label) => {
         await open(members.gid, members.ids);
         const plain = await boxes();
@@ -663,9 +664,8 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
           assert(b.sh <= b.ch && b.screenH <= b.ch && b.screenW <= b.cw, `${label}: the canvas does not fit its box: ${JSON.stringify(b)}`);
         }
         noBars(plain, label);
-        const fed = await oversize();
+        const { fed, grown } = await oversize();
         assert(fed === members.ids.length, `${label}: oversize fed to ${fed} islands`);
-        const grown = await boxes();
         assert(grown.some((b) => b.sh > b.ch || b.sw > b.cw), `${label}: the oversize did not reach the canvas: ${JSON.stringify(grown)}`);
         for (const b of grown) {
           assert(b.barX === 0 && b.barY === 0, `${label}: a pane shows a scrollbar under the oversize: ${JSON.stringify(b)}`);
