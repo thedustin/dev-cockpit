@@ -176,8 +176,11 @@ func Start(opts Options) (Process, error) {
 	// the next one finds it (LockPID). The hold process writes the same number
 	// itself as its first act, which covers a server that dies before this
 	// line: a held lock then never stays without a number to signal.
-	if err := lock.Truncate(0); err == nil {
-		_, _ = lock.WriteAt([]byte(strconv.Itoa(cmd.Process.Pid)+"\n"), 0)
+	// Both write first and cut after, so a reader never finds the file empty
+	// between the two.
+	line := []byte(strconv.Itoa(cmd.Process.Pid) + "\n")
+	if _, err := lock.WriteAt(line, 0); err == nil {
+		_ = lock.Truncate(int64(len(line)))
 	}
 
 	p := Process{pid: cmd.Process.Pid, lock: opts.Lock, exited: make(chan struct{})}

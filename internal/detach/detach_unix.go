@@ -95,8 +95,8 @@ func Kill(pid int, lock string) {
 // and never through an *os.File, whose finalizer would close it: the program
 // and its helpers hold the lock through this very descriptor.
 func recordPID(fd int) {
-	if err := syscall.Ftruncate(fd, 0); err != nil {
-		return
+	line := []byte(strconv.Itoa(os.Getpid()) + "\n")
+	if _, err := syscall.Pwrite(fd, line, 0); err == nil {
+		_ = syscall.Ftruncate(fd, int64(len(line)))
 	}
-	_, _ = syscall.Pwrite(fd, []byte(strconv.Itoa(os.Getpid())+"\n"), 0)
 }
