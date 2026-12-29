@@ -54,7 +54,7 @@ const TONES = ["bg-secondary", "bg-yellow", "bg-red", "bg-green"];
 
 const STATE_DIR = process.env.STATE_DIR || "";
 
-const fire = (page, type, detail) => page.evaluate(([t, d]) => document.dispatchEvent(new CustomEvent(`dc:${t}`, { detail: d })), [type, detail]);
+const fire = L.playEvent;
 
 // The tab's name carries the server's state next to the news, and the real
 // machine's host beat may put a state there any moment, so a check about the
@@ -264,6 +264,7 @@ L.runFeature("COCKPIT", async ({ page, run, mobilePage }) => {
   await run("the Cockpit icon is the gauge, the tab's color while quiet, yellow and red by the worst reading, labelled", async () => {
     await mp.goto(`${BASE}/projects`, { waitUntil: "domcontentloaded" });
     assert((await L.waitUpgraded(mp, ["dc-host-status"], 8000)).length === 0, "dc-host-status not upgraded");
+    await L.holdEvents(mp, "host", "notifications");
     await fire(mp, "host", { hasCpu: true, hasMem: true, hasDisk: true, cpu: 12, mem: 34, disk: 56, cpuLabel: "a", memLabel: "b", diskLabel: "c" });
     await sleep(150);
     const quiet = await tabIcon(mp);
@@ -306,6 +307,7 @@ L.runFeature("COCKPIT", async ({ page, run, mobilePage }) => {
       label: el.closest("button").getAttribute("aria-label"),
       rail: document.querySelector(".dc-rail .dc-notify-badge").textContent,
     }));
+    await L.holdEvents(mp, "notifications", "backupreviews");
     await fire(mp, "backupreviews", { count: 0 });
     await fire(mp, "notifications", { targets: ["a", "b", "c"], terminals: [], assistants: [] });
     await mp.waitForFunction((sel) => getComputedStyle(document.querySelector(`${sel} [data-cockpit-dot]`)).display !== "none", COCKPIT, { timeout: 4000 });
@@ -573,6 +575,7 @@ L.runFeature("COCKPIT", async ({ page, run, mobilePage }) => {
     });
     assert(Math.abs(inside.bottom - inside.tabTop) <= 1, `the sheet does not stand on the tab bar: ${JSON.stringify(inside)}`);
     assert(inside.height <= inside.vh * 0.6, `the sheet is taller than the list sheets: ${JSON.stringify(inside)}`);
+    await L.holdEvents(mp, "host");
     await fire(mp, "host", { hasCpu: true, hasMem: true, hasDisk: true, cpu: 23, mem: 84, disk: 44, cpuLabel: "Usage across 8 cores", memLabel: "27 GB of 32 GB used", diskLabel: "410 GB free" });
     await sleep(150);
     const live = await mp.$eval(`${SHEET} [data-host-meter=mem]`, (el) => ({ value: el.querySelector(".js-host-value").textContent, label: el.title.split(" · ")[1], tone: [...el.querySelector(".js-host-bar").classList].find((c) => c.startsWith("bg-")) }));
