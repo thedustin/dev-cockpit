@@ -81,9 +81,13 @@ type fakeSlack struct {
 	views      []string
 	members    []map[string]any
 	limited    int
-	// stall answers 429 to the next call of a method whose fields hold the
-	// text, refuseFile is the name of a file whose upload is refused.
+	// stall answers 429 to every call of a method whose fields hold the text,
+	// a kick may retry at any time. A session on the root of a restart is
+	// served, so a call still under way from the one before it does nothing.
+	// stalled counts the refused calls, refuseFile is the name of a file whose
+	// upload is refused.
 	stall      map[string]string
+	stalled    int
 	refuseFile string
 }
 
@@ -93,6 +97,7 @@ func newFakeSlack(t *testing.T) *fakeSlack {
 		members: []map[string]any{{"id": "U0ANNA", "name": "anna", "profile": map[string]any{"display_name": "Anna"}}, {"id": "U0BOT2", "name": "anna-cockpit", "is_bot": true}, {"id": "U0TWIN1", "name": "twin1", "profile": map[string]any{"display_name": "twin"}}, {"id": "U0TWIN2", "name": "twin2", "profile": map[string]any{"display_name": "twin"}}}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/", f.api)
+	mux.HandleFunc("/restarted/api/", f.api)
 	mux.HandleFunc("/files/", f.download)
 	mux.HandleFunc("/upload/", f.upload)
 	mux.Handle("/link", websocket.Handler(f.socket))
@@ -103,8 +108,11 @@ func newFakeSlack(t *testing.T) *fakeSlack {
 
 func (f *fakeSlack) root() string { return f.srv.URL + "/api" }
 
+func (f *fakeSlack) restarted() string { return f.srv.URL + "/restarted/api" }
+
 func (f *fakeSlack) api(w http.ResponseWriter, r *http.Request) {
-	method := strings.TrimPrefix(r.URL.Path, "/api/")
+	method, restarted := strings.CutPrefix(r.URL.Path, "/restarted/api/")
+	method = strings.TrimPrefix(method, "/api/")
 	_ = r.ParseForm()
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	f.mu.Lock()
@@ -123,8 +131,8 @@ func (f *fakeSlack) api(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(answer)
 		return
 	}
-	if part, ok := f.stall[method]; ok && strings.Contains(r.PostForm.Encode(), url.QueryEscape(part)) {
-		delete(f.stall, method)
+	if part, ok := f.stall[method]; ok && !restarted && strings.Contains(r.PostForm.Encode(), url.QueryEscape(part)) {
+		f.stalled++
 		w.Header().Set("Retry-After", "1")
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
@@ -420,6 +428,12 @@ func (f *fakeSlack) snapshot() ([]posted, map[string]bool) {
 		marks[k] = v
 	}
 	return append([]posted(nil), f.posts...), marks
+}
+
+// waitStalled waits for the first refused call.
+func (f *fakeSlack) waitStalled(t *testing.T) {
+	t.Helper()
+	eventually(t, "the stop", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.stalled > 0 })
 }
 
 // fakeApps is the assistants side: each New makes one, every message is

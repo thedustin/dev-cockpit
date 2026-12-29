@@ -94,13 +94,13 @@ func TestAStoppedTryRepeatsNeitherTextNorFiles(t *testing.T) {
 			_ = os.Remove(filepath.Join(dir, "b.txt"))
 		}
 		typed(apps, "look", "a.png", "b.txt")
-		eventually(t, "the stop", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return len(f.stall) == 0 })
+		f.waitStalled(t)
 		eventually(t, "the mark while the files wait", func() bool { posts, marks := f.snapshot(); return len(posts) == 1 && marks[posts[0].TS] })
 		halt(s)
 		if stop.shared == 0 {
 			_ = os.Remove(filepath.Join(dir, "b.txt"))
 		}
-		again := New(state, f.root(), apps)
+		again := New(state, f.restarted(), apps)
 		apps.mu.Lock()
 		apps.kick = again.Kick
 		apps.mu.Unlock()
@@ -132,10 +132,10 @@ func TestAStoppedAnswerKeepsItsPlaceWhileItsFileGoes(t *testing.T) {
 	f.mu.Unlock()
 	_, _ = apps.write("a1", chatbot.Message{Kind: chatbot.KindAnswer, Text: "Look: ![Bild von iOS](user-upload/Bild von iOS.jpg)", Settled: true,
 		Ask: &chatbot.Ask{Fence: 0, Questions: []chatbot.Question{{Text: "Which?", Options: []string{"a", "b"}}}}}, false)
-	eventually(t, "the stop", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return len(f.stall) == 0 })
+	f.waitStalled(t)
 	halt(s)
 	_ = os.Remove(filepath.Join(dir, "Bild von iOS.jpg"))
-	again := New(state, f.root(), apps)
+	again := New(state, f.restarted(), apps)
 	apps.mu.Lock()
 	apps.kick = again.Kick
 	apps.mu.Unlock()
