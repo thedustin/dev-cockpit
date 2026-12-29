@@ -275,6 +275,23 @@ func (f *composeFixture) waitRun(t *testing.T, id string, done func(docker.RunVi
 	}
 }
 
+// waitPending waits for the events a trigger holds. An event follows the note
+// of the same end, so a test that saw the note may still be ahead of it.
+func (f *composeFixture) waitPending(t *testing.T, id string, n int) []assistant.CockpitEvent {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got, _ := f.s.assistants.Events().Get(id)
+		if len(got.Pending) >= n {
+			return got.Pending
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the trigger holds %+v, want %d events", got.Pending, n)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 // A run the page starts is nobody's and rings the project's docker target; a
 // run the assistant starts carries the assistant, rings nothing and reports
 // into that assistant's thread as a note with a link to its page, and the
@@ -600,18 +617,8 @@ func TestTheUsersCancelOfARunningRunRingsNobody(t *testing.T) {
 		t.Fatalf("the browser's cancel answered %d: %s", rec.Code, rec.Body.String())
 	}
 	f.waitNoteOf(t, byUser)
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		if got, _ := f.s.assistants.Events().Get(trigger.ID); len(got.Pending) == 1 {
-			if want := "compose " + byUser + " " + assistant.ComposeKindFailed; got.Pending[0].ID != want {
-				t.Fatalf("the event of the run is named %q, want %q", got.Pending[0].ID, want)
-			}
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the compose-failed event did not fire")
-		}
-		time.Sleep(20 * time.Millisecond)
+	if got, want := f.waitPending(t, trigger.ID, 1)[0], "compose "+byUser+" "+assistant.ComposeKindFailed; got.ID != want {
+		t.Fatalf("the event of the run is named %q, want %q", got.ID, want)
 	}
 	if len(rang) != 0 {
 		t.Fatalf("the user's own cancel rang %d times", len(rang))
