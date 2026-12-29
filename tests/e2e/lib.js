@@ -575,6 +575,9 @@ async function runFeature(title, body) {
   const engines = engineList();
   const results = [];
   const bag = { consoleErrors: [], pageErrors: [], cdnNoise: [] };
+  // A wait a failed check left behind rejects later, with nobody on it. Node
+  // would end there without a report, so it fails the run in the report.
+  process.on("unhandledRejection", (e) => results.push({ name: "a wait nobody took back", status: "FAIL", detail: e?.message || String(e) }));
   for (const engine of engines) {
     const browser = await launch(engine);
     const ctx = await newDesktop(browser, engine);
