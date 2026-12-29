@@ -187,6 +187,8 @@ async function cockpitOverflow(page, url) {
 
   try {
     await L.login(page);
+    // Autosave would take the Save button away before the seed presses it.
+    await L.setEditorFiles(page, { autosave: false });
 
     await run("overflow: seed long-named project, shell, agent, skill, file, instructions", async () => {
       await L.createProject(page, project);
@@ -250,7 +252,7 @@ async function cockpitOverflow(page, url) {
       await page.keyboard.type(NEEDLE);
       await page.waitForSelector("[data-editor-save]:not([disabled])", { timeout: 8000 });
       await page.click("[data-editor-save]");
-      await page.waitForSelector("[data-editor-save][disabled]", { timeout: 8000 });
+      await page.waitForSelector("[data-editor-save]", { state: "hidden", timeout: 8000 });
       // instructions long unbroken line
       await page.goto(`${L.BASE}/instructions`, { waitUntil: "domcontentloaded" });
       await page.fill('textarea[name="instructions"]', LN + LN + LN);
