@@ -2,7 +2,7 @@
 # Fake ollama for the ollama e2e runner: appends every argv it is called with
 # to the file FAKE_OLLAMA_LOG names, one line per call, and speaks one command,
 # `launch claude`, which it answers by running whatever claude the PATH
-# resolves (the claude fake beside it, or the real one) with everything behind
+# resolves (the claude fake one folder up, or the real one) with everything behind
 # the first end of options separator. Anything else is refused, so a runner
 # sees at once when the cockpit starts speaking to ollama in a new way.
 set -u

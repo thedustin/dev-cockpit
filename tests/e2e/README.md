@@ -3,7 +3,7 @@
 Executable Playwright runners, one file per feature. Each script carries its own
 what and why in a header comment (purpose, routes, custom elements, gotchas) and its
 checks as descriptive names, so this is the single source of truth (no separate
-markdown spec). Shared helpers are in `lib.js`. Mobile and desktop divergence is
+markdown spec). Shared helpers are in `lib.js` and `lib-page-state.js`. Mobile and desktop divergence is
 covered inside the feature that owns it, mainly `terminal.js` and `coders.js`.
 A runner past the line limit hands new checks to a sibling module it requires,
 which runs nowhere on its own (`routes.js` (routes that lose no request of a page, and a poll that awaits its answer) for `lib.js`, `assistant.js`, `assistant-quote.js`, `assistant-file-quote.js`, `docker.js`, `editor.js` and `editor-git.js`, `docker-delete-failed.js` (a delete that fails, on the open page) for `docker.js`, `projects-tags.js`, `projects-tags-cli.js` and `projects-forget.js` (the stored editor keys of deleted projects) for `projects.js`, `tag-approvals.js` for `compose-approvals.js`,
@@ -545,9 +545,11 @@ Extra instances:
     -v <state-dir>/api:/apisock -v "$PWD/tests/e2e":/work -w /work dc-e2e:1.60.0 node project-share.js
   ```
 - `ollama.js` needs its own instance shaped like `assistant.js`'s, with
-  `tests/e2e/fakes` first on `PATH` and `HOME` under a scratch directory.
-  The fake `ollama` there appends every argv to the file `FAKE_OLLAMA_LOG`
-  names and runs whatever claude the `PATH` resolves for `launch claude`,
+  `tests/e2e/fakes/ollama-cli` and `tests/e2e/fakes` first on `PATH` and
+  `HOME` under a scratch directory. The fake `ollama` has a folder of its
+  own, because an instance that finds one lists the models of ollama.com and
+  of the host's Ollama server in every model select. It appends every argv
+  to the file `FAKE_OLLAMA_LOG` names and runs whatever claude the `PATH` resolves for `launch claude`,
   the claude fake on this instance. The runner reads that log through
   `OLLAMA_LOG`, so the log's directory is mounted into the container. The
   Ollama server is the runner's own, started in its process on `OLLAMA_PORT`
@@ -565,7 +567,7 @@ Extra instances:
 
   ```bash
   env -u TMUX TMUX_TMPDIR=/tmp/dcoll-tmux HOME=/tmp/dcoll-home \
-    PATH="$PWD/tests/e2e/fakes:/usr/local/bin:/usr/bin:/bin" \
+    PATH="$PWD/tests/e2e/fakes/ollama-cli:$PWD/tests/e2e/fakes:/usr/local/bin:/usr/bin:/bin" \
     FAKE_OLLAMA_LOG=/tmp/dcoll-aux/ollama.log \
     DEV_COCKPIT_OLLAMA_CATALOG_URL=http://127.0.0.1:11439/catalog \
     ./dev-cockpit serve --addr 0.0.0.0:3015 --state-dir /tmp/dcoll-state ...
