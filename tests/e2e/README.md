@@ -843,6 +843,11 @@ Stop each instance by PID when done, never `pkill`.
   and notes it as asked about (`L.settleUpdate`). A runner about the prompt
   itself logs in with `{ prompt: true }`, one that empties `dc-update` calls
   `L.settleUpdate` behind it.
+- **Play a server event only while the real one is held.** The host's readings
+  come every 5s and every connect brings a snapshot of all signals, either of
+  which replaces a played state before the check reads it.
+  `L.holdEvents(page, "host")` keeps them out until the next full load,
+  `L.playEvent` still passes.
 - **Type into a terminal only once it shows its screen.** Keys sent before
   its stream attached reach the pane at tmux's 80x24, the attach's resize
   comes after them, and readline's redraw of a prompt wider than the old

@@ -32,7 +32,7 @@ const DESKTOP = ".dc-status";
 const number = (text) => Number(String(text).replace("%", "").trim());
 const TONES = ["bg-green", "bg-secondary", "bg-yellow", "bg-red"];
 
-const reading = (detail) => (page) => page.evaluate((d) => document.dispatchEvent(new CustomEvent("dc:host", { detail: d })), detail);
+const reading = (detail) => (page) => L.playEvent(page, "host", detail);
 
 const meters = (page) => page.$$eval(`${DESKTOP} [data-host-meter]`, (els, tones) => els.map((el) => {
   const bar = el.querySelector(".js-host-bar");
@@ -86,6 +86,7 @@ L.runFeature("HOST-STATUS", async ({ page, run, mobilePage }) => {
   });
 
   await run("a quiet reading is green, warn is yellow, crit is red", async () => {
+    await L.holdEvents(page, "host");
     await reading({
       hasCpu: true, hasMem: true, hasDisk: true, cpu: 12, mem: 34, disk: 56,
       cpuLabel: "Usage across 8 cores", memLabel: "5 GB of 16 GB used", diskLabel: "225 GB of 512 GB free",

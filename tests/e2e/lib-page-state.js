@@ -1,5 +1,6 @@
 // What the instance's surroundings put on a page on their own: the release
-// feed's update dialog. Helpers of lib.js, which exports them.
+// feed's update dialog and the server's live events. Helpers of lib.js, which
+// exports them.
 
 // settleUpdate keeps the update dialog out of the rest of a context. A dev
 // build reads every release as newer than itself, and the page asks once per
@@ -38,4 +39,23 @@ async function dismissUpdate(page) {
   await page.waitForSelector(".swal2-container", { state: "detached", timeout: 5000 }).catch(() => {});
 }
 
-module.exports = { settleUpdate, dismissUpdate };
+// holdEvents keeps the server's own events of these types from the page until
+// its next full load, so a state a check plays with playEvent stands until the
+// check read it. The host's readings come every 5s and with every connect.
+function holdEvents(page, ...types) {
+  return page.evaluate((names) => {
+    for (const name of names) {
+      window.addEventListener(`dc:${name}`, (event) => { if (!window.__dcPlaying) event.stopImmediatePropagation(); }, true);
+    }
+  }, types);
+}
+
+// playEvent dispatches a server event the way @dc/events does.
+function playEvent(page, type, detail) {
+  return page.evaluate(([name, data]) => {
+    window.__dcPlaying = true;
+    try { document.dispatchEvent(new CustomEvent(`dc:${name}`, { detail: data })); } finally { window.__dcPlaying = false; }
+  }, [type, detail]);
+}
+
+module.exports = { settleUpdate, dismissUpdate, holdEvents, playEvent };

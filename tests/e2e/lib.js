@@ -1,7 +1,7 @@
 // Shared helpers for the tests/e2e Playwright scripts. Self contained so each
 // script can `require("./lib")` inside the Playwright Docker image.
 const BASE = process.env.BASE_URL || "https://localhost:3010";
-const { settleUpdate, dismissUpdate } = require("./lib-page-state");
+const { settleUpdate, dismissUpdate, holdEvents, playEvent } = require("./lib-page-state");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The editor pulls CodeMirror language packs from a third-party CDN at runtime and
@@ -782,7 +782,7 @@ const readThread = (page, text) => threadCard(page, text).evaluate((c) => {
 module.exports = {
   caretWalk, stubMicrophone, answerSTT,
   BASE, sleep, wirePage, submitBtn, confirmSwal, modalShown, upgraded, waitUpgraded,
-  login, settleUpdate, createProject, projectPath, deleteProject, dismissUpdate, forgetPlaces, openPicked, launchOf, setEditorFiles, createShell, deleteShell, createSession, stopSession, closeFromStrip,
+  login, settleUpdate, holdEvents, playEvent, createProject, projectPath, deleteProject, dismissUpdate, forgetPlaces, openPicked, launchOf, setEditorFiles, createShell, deleteShell, createSession, stopSession, closeFromStrip,
   saveTagSettings, setField, removeTags, reach, editorReady, waitEditorCursor, wordPoint, splitLabel, skewedClocks, markPhases, markOff, clockMarks,
   iconSpin, spinning, still,
   lineNumber, pressLine, lineThread, lineField, seen, threadCard, readThread, longPress,
