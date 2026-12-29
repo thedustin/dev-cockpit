@@ -37,7 +37,8 @@ export function el(tag, props = {}, ...children) {
 
 export function syncAnimations(root) {
   if (!root || typeof root.getAnimations !== "function") return;
-  const now = document.timeline.currentTime ?? 0;
+  // document.timeline stands still during a frame, a long one would set the marks off by its length.
+  const now = performance.now();
   const server = serverNow();
   for (const animation of root.getAnimations({ subtree: true })) {
     if (animation.effect?.getTiming().iterations !== Infinity) continue;
