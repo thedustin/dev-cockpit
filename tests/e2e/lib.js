@@ -67,7 +67,8 @@ async function confirmSwal(page) {
   await page.click(".swal2-confirm");
 }
 
-const modalShown = (page, id) => page.waitForFunction((i) => { const m = document.getElementById(i); return m && m.classList.contains("show"); }, id, { timeout: 8000 });
+// modalShown waits for the end of the fade too, Bootstrap ignores a close before it.
+const modalShown = (page, id) => page.waitForFunction((i) => { const m = document.getElementById(i); return m && m.classList.contains("show") && !m.getAnimations({ subtree: true }).some((a) => a instanceof CSSTransition); }, id, { timeout: 8000 });
 // launchOf reads a coder's launch (coder.Running.Launch) from its stream's address, for a pane named after id.
 const launchOf = async (page, id) => (await page.getAttribute(`terminal-attach[stream-url*="/coders/${id}-"]`, "stream-url")).split("/").at(-2);
 
