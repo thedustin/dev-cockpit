@@ -322,7 +322,7 @@ L.runFeature("TERMINAL-TABS", async ({ engine, browser, page, run, mobilePage })
         const r = carried.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         const z = parseInt(getComputedStyle(carried).zIndex, 10) || 0;
-        const top = Math.max(...[...document.querySelectorAll("*")].map((e) => parseInt(getComputedStyle(e).zIndex, 10) || 0));
+        const top = Math.max(...[...document.querySelectorAll("*:not(.dc-page-progress)")].map((e) => parseInt(getComputedStyle(e).zIndex, 10) || 0)); // the loading bar stands after a slow answer
         return {
           covered: !carried.contains(hit),
           z,
