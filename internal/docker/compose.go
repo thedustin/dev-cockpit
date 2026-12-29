@@ -502,7 +502,6 @@ func (s *Service) finish(rec ComposeRecord) {
 		rec.Owner = latest.Owner
 	}
 	code, exited := detach.Result(result)
-	s.release(rec.Dir, rec.ID)
 	rec.Finished = true
 	rec.EndedAt = time.Now().UTC()
 	rec.Exited, rec.Exit = exited, code
@@ -511,6 +510,9 @@ func (s *Service) finish(rec ComposeRecord) {
 	}
 	rec.Owed = rec.Owner != ""
 	s.runs.Finish(rec)
+	// A waiter reads off the entry how the run ended, and a project deletion
+	// removes the directory when no failure stands there.
+	s.release(rec.Dir, rec.ID)
 	s.entries.Unlock()
 	s.report(rec, reloads)
 }
