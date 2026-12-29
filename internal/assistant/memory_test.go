@@ -425,7 +425,7 @@ func TestConcurrentSyncNeverLeavesHalfAFile(t *testing.T) {
 	stop := make(chan struct{})
 	var readers sync.WaitGroup
 	readers.Add(1)
-	short := make(chan int, 64)
+	var sizes []int
 	go func() {
 		defer readers.Done()
 		for {
@@ -440,11 +440,11 @@ func TestConcurrentSyncNeverLeavesHalfAFile(t *testing.T) {
 				if err != nil {
 					// A rename never leaves the name missing, so a failed read
 					// is as bad as a short one.
-					short <- -1
+					sizes = append(sizes, -1)
 					continue
 				}
 				if len(data) != want {
-					short <- len(data)
+					sizes = append(sizes, len(data))
 				}
 			}
 		}
@@ -468,11 +468,10 @@ func TestConcurrentSyncNeverLeavesHalfAFile(t *testing.T) {
 	writers.Wait()
 	close(stop)
 	readers.Wait()
-	close(short)
 
 	// Every reading is either the file as it was or the file as it became, and
 	// both are whole; only the sizes change, never a cut one.
-	for size := range short {
+	for _, size := range sizes {
 		if size >= 0 && size < 200 {
 			t.Fatalf("a reader saw %d bytes, which is not a whole instruction file", size)
 		}
