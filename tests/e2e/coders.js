@@ -719,8 +719,8 @@ L.runFeature("SESSIONS", async ({ page, run, mobilePage }) => {
       const before = await page.locator(`${card} form[action^="/coders/"][action$="/delete"]`).count();
       assert(before >= 1, "no resumable to delete");
       await page.locator(`${card} form[action^="/coders/"][action$="/delete"]`).first().locator('button[type="submit"]').first().click();
-      await confirmSwal(page); await sleep(800);
-      assert(await page.locator(`${card} form[action^="/coders/"][action$="/delete"]`).count() < before, "resumable row not removed");
+      await confirmSwal(page);
+      await page.waitForFunction(([sel, n]) => document.querySelectorAll(sel).length < n, [`${card} form[action^="/coders/"][action$="/delete"]`, before], { timeout: 8000 });
     });
 
     // The chip only carries stop, delete lives in its context menu and takes a
