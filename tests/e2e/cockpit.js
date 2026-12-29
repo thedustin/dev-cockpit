@@ -720,6 +720,7 @@ L.runFeature("COCKPIT", async ({ page, run, mobilePage }) => {
     await L.dismissUpdate(mp);
     await mp.unroute("**/update/check*");
     await seed("");
+    await L.settleUpdate(mp);
   });
 
   await run("focus: the sheet takes it on open, Show all keeps it inside, closing gives it back to Cockpit", async () => {

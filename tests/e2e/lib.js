@@ -1,6 +1,7 @@
 // Shared helpers for the tests/e2e Playwright scripts. Self contained so each
 // script can `require("./lib")` inside the Playwright Docker image.
 const BASE = process.env.BASE_URL || "https://localhost:3010";
+const { settleUpdate, dismissUpdate } = require("./lib-page-state");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The editor pulls CodeMirror language packs from a third-party CDN at runtime and
@@ -81,8 +82,9 @@ async function waitUpgraded(page, names, timeout = 12000) {
 // WebKit applies the login form's autofocus late, which can steal focus while
 // the second fill inserts its text, leaving "passwordadmin" in the username
 // field and an empty required password (the submit then silently no-ops).
-// Filling is therefore verified and retried before submitting.
-async function login(page) {
+// Filling is therefore verified and retried before submitting. prompt leaves
+// the update dialog to a runner that is about it.
+async function login(page, { prompt = false } = {}) {
   await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded" });
   for (let i = 0; i < 5; i += 1) {
     await page.fill('input[name="username"]', "admin");
@@ -92,6 +94,7 @@ async function login(page) {
     await sleep(200);
   }
   await Promise.all([page.waitForURL(/\/projects/, { timeout: 15000 }), page.click('button[type="submit"]')]);
+  if (!prompt) await settleUpdate(page);
 }
 
 // openPicked opens a row of the editor's terminal or assistant picker the way
@@ -108,21 +111,6 @@ async function openPicked(page, row, { tap = false, item = "Open" } = {}) {
 
 // forgetPlaces drops the asides' places (assistant-place.js), owner and guest, so another feature opens on the cards.
 const forgetPlaces = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /^(dc-guest:)?dc-assistant-aside:/.test(k)).forEach((k) => localStorage.removeItem(k))).catch(() => {});
-
-// dismissUpdate closes the update dialog if this instance found a newer release.
-// A runner that only clicks would hit its backdrop, and the failure looks like
-// the form itself is broken. Instances started for a run usually point at a
-// stub feed, but the README start command does not, so every runner has to cope.
-async function dismissUpdate(page) {
-  const cancel = page.locator(".swal2-cancel");
-  try {
-    await cancel.waitFor({ state: "visible", timeout: 1500 });
-  } catch {
-    return;
-  }
-  await cancel.click();
-  await page.waitForSelector(".swal2-container", { state: "detached", timeout: 5000 }).catch(() => {});
-}
 
 // Settings, Editor, Files: the autosave switch and the disk poll interval sit
 // in one form, so both are posted. Answers the interval it found, to put back.
@@ -791,7 +779,7 @@ const readThread = (page, text) => threadCard(page, text).evaluate((c) => {
 module.exports = {
   caretWalk, stubMicrophone, answerSTT,
   BASE, sleep, wirePage, submitBtn, confirmSwal, modalShown, upgraded, waitUpgraded,
-  login, createProject, projectPath, deleteProject, dismissUpdate, forgetPlaces, openPicked, launchOf, setEditorFiles, createShell, deleteShell, createSession, stopSession, closeFromStrip,
+  login, settleUpdate, createProject, projectPath, deleteProject, dismissUpdate, forgetPlaces, openPicked, launchOf, setEditorFiles, createShell, deleteShell, createSession, stopSession, closeFromStrip,
   saveTagSettings, setField, removeTags, reach, editorReady, waitEditorCursor, wordPoint, splitLabel, skewedClocks, markPhases, markOff, clockMarks,
   iconSpin, spinning, still,
   lineNumber, pressLine, lineThread, lineField, seen, threadCard, readThread, longPress,
