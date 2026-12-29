@@ -25,7 +25,7 @@ const MODE = process.env.MODE || "available";
   L.wirePage(page, bag);
 
   try {
-    await L.login(page);
+    await L.login(page, { prompt: true });
     await page.goto(`${L.BASE}/projects`, { waitUntil: "domcontentloaded" });
 
     await run("update: check endpoint returns the status shape", async () => {
@@ -289,7 +289,7 @@ const MODE = process.env.MODE || "available";
           const mp = await mobile.newPage();
           L.wirePage(mp, bag);
           mp.on("request", countApply);
-          await L.login(mp);
+          await L.login(mp, { prompt: true });
           await mp.addInitScript(() => localStorage.removeItem("dc-update"));
           await mp.goto(`${L.BASE}/projects`, { waitUntil: "domcontentloaded" });
           await waitForUpdate(mp);

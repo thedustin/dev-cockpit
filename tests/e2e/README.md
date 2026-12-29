@@ -837,6 +837,12 @@ Stop each instance by PID when done, never `pkill`.
   promise is always truthy and the wait resolves at once, on both polling
   modes. A wait that has to fetch something polls from the Node side instead
   (an `evaluate` in a loop, see `waitNotify` in `docker.js`).
+- **`L.login` settles the update prompt.** A dev build reads every release as
+  newer than itself, and each fresh context prompts once, whenever the feed
+  answers, over whatever a check does by then. The login waits for that answer
+  and notes it as asked about (`L.settleUpdate`). A runner about the prompt
+  itself logs in with `{ prompt: true }`, one that empties `dc-update` calls
+  `L.settleUpdate` behind it.
 - **Type into a terminal only once it shows its screen.** Keys sent before
   its stream attached reach the pane at tmux's 80x24, the attach's resize
   comes after them, and readline's redraw of a prompt wider than the old

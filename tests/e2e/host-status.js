@@ -202,9 +202,14 @@ L.runFeature("HOST-STATUS", async ({ page, run, mobilePage }) => {
     await page.waitForSelector(".dc-rail .dc-rail-mark", { timeout: 8000 });
     const mark = await page.$eval(".dc-rail .dc-rail-mark", (el) => el.getAttribute("aria-label"));
     assert(mark === "Dev Cockpit", `the mark lost its name on a desktop: "${mark}"`);
-    const hiddenOnWide = await page.$$eval(".js-update-flag",
-      (els) => els.every((el) => getComputedStyle(el).display === "none"));
-    assert(hiddenOnWide, "an update button rendered without an update");
+    // Whether there is an update is the release feed's word, so the button is
+    // read against the answer the page got.
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("dc-update") || "{}").status, null, { timeout: 15000 });
+    const update = await page.evaluate(() => ({
+      available: JSON.parse(localStorage.getItem("dc-update")).status.available,
+      shown: [...document.querySelectorAll(".js-update-flag")].some((el) => getComputedStyle(el).display !== "none"),
+    }));
+    assert(update.shown === update.available, `the update button does not follow the check: ${JSON.stringify(update)}`);
     const logout = await page.$eval('.dc-rail form[action="/logout"] button', (el) => ({
       text: el.textContent.trim(),
       label: el.getAttribute("aria-label"),
