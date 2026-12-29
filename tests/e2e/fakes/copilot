@@ -50,9 +50,23 @@ HELP
   esac
 done
 
+# An interactive start names no session: copilot mints the id itself.
+if [ "$print_mode" = "0" ] && [ -z "$session" ]; then
+  session=$(cat /proc/sys/kernel/random/uuid)
+fi
 dir="$HOME/.copilot/session-state/$session"
 
+# write_workspace writes the session's record, which is all the cockpit lists
+# a session by.
+write_workspace() {
+  mkdir -p "$dir"
+  printf 'id: %s\ncwd: %s\nclient_name: github/cli\nname: %s\nuser_named: false\nsummary_count: 0\ncreated_at: %s\nupdated_at: %s\n' \
+    "$session" "$PWD" "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/workspace.yaml"
+}
+
 if [ "$print_mode" = "0" ]; then
+  # The record stands from the start, before any turn, and a resume keeps it.
+  [ -f "$dir/workspace.yaml" ] || write_workspace "$name"
   echo "fake copilot interactive"
   # A task arrives in the argv, never typed into the pane. Printing it is how a
   # test can see that it survived the start.
@@ -238,9 +252,7 @@ esc=$(printf '%s' "$answer" | python3 -c 'import json,sys; print(json.dumps(sys.
 emit "{\"type\":\"assistant.message_delta\",\"data\":{\"messageId\":\"m1\",\"deltaContent\":\"$esc\"}}"
 emit "{\"type\":\"assistant.message\",\"data\":{\"messageId\":\"m1\",\"content\":\"$esc\",\"toolRequests\":[]}}"
 
-mkdir -p "$dir"
-printf 'id: %s\ncwd: %s\nclient_name: github/cli\nname: %s\nuser_named: false\nsummary_count: 0\ncreated_at: %s\nupdated_at: %s\n' \
-  "$session" "$PWD" "${name:-$prompt}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/workspace.yaml"
+write_workspace "${name:-$prompt}"
 printf '{"prompt":"%s"}\n' "$(printf '%s' "$prompt" | tr -d '"\\')" >> "$dir/events.jsonl"
 
 # copilot keeps how full its context stands out of its output entirely: it records

@@ -284,9 +284,9 @@ Extra instances:
 - `assistant.js`, `wake.js`, `global-triggers.js`, `global-triggers-page.js`, `global-trigger-order.js`, `global-trigger-actions.js`, `trigger-conditions.js`, `script-field.js`, `assistant-notes.js`, `editor-assistant-tabs.js` and `assistant-compact.js` need their own instance with `tests/e2e/fakes`
   ahead of the real CLIs on `PATH` and `HOME` pointing at a scratch directory.
   `assistant-share-files.js`, `assistant-share-mark.js`, `assistant-media.js`, `assistant-lightbox.js`, `assistant-paste.js`, `assistant-image-edit.js`, `assistant-head-fold.js`, `assistant-search.js`, `steered-by.js`, `settings-trust.js` and `editor-pdf.js` run on one of the same shape, with nothing mounted, `assistant-code.js`, `assistant-stress.js`, `assistant-lightbox-clips.js`, `assistant-pins.js`, `assistant-pin-bar.js` and `editor-html-preview.js` with its state directory mounted at `STATE_DIR`, `tool-approvals.js` with its socket mounted.
-  Only those runners belong on it: the fakes never persist an interactive
-  session, so the terminal driven runners (frontend, terminal) fail
-  there for reasons that have nothing to do with the app. The fakes speak
+  `coders.js`, `terminal.js`, `terminal-tabs.js` and `split.js` run there too:
+  the fake claude and copilot record an interactive session at its start, so a
+  stopped one is resumable. The fakes speak
   the documented claude, copilot and opencode machine protocols (the fake codex is an interactive session and a `debug models` catalog with each model's levels for `coder-codex.js`, `coder-codex-turns.js` and `coder-codex-settings.js`, the fake agy an interactive session with agy's conversation files, its transcript, its status line runs, a command in the background, `/clear`, `/resume`, `models` and `conversations clean` for `coder-antigravity.js` and `coder-antigravity-turns.js` and the `--print` turn of an assistant with its own prompt words for `assistant-antigravity.js`, see the head of `fakes/agy`, and the `exec resume --json` turn of an assistant with its own prompt words for `assistant-codex.js`, see its `turn()`, and its app server's `thread/compact/start` for `assistant-compact.js`, see `compact_thread()`), persist a minimal
   provider session so the cockpit can resume it, and never spend a model
   request. Prompts steer them: `MAGIC` (fixed answer), `SLOW` (a turn that
