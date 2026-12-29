@@ -541,6 +541,9 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
   });
 
   await run("the run of a configured command has its output page with the exit code", async () => {
+    // The toasts of the runs lie over the button, and one under the mouse never leaves.
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(() => !document.querySelector(".dc-toast"), null, { timeout: 30000 });
     await composeBtn(page).click();
     await page.waitForSelector(".dc-context-menu", { state: "visible", timeout: 4000 });
     const outputRow = menuItem(page, "Output of Compose up");
