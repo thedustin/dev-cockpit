@@ -149,6 +149,7 @@ async function look(page, kind, title, { tap = false } = {}) {
   const view = await read("view");
   await press(`${row} [data-${kind}-edit-open]`);
   await page.waitForSelector(`${row} [data-${kind}-edit]:not([hidden])`, { timeout: 5000 });
+  await page.waitForFunction((sel) => document.querySelector(sel).getAnimations({ subtree: true }).every((a) => a.playState !== "running"), row, { timeout: 5000 });
   const edit = await read("edit");
   await press(`${row} [data-${kind}-edit-cancel]`);
   await page.waitForSelector(`${row} [data-${kind}-edit]`, { state: "hidden", timeout: 5000 });
