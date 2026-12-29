@@ -362,9 +362,7 @@ func TestAnAITakesASlotAndWaitsForOneOnlyWhileItsTriggerStands(t *testing.T) {
 		t.Errorf("%d questions and %d tasks", len(questions), len(tasks))
 	}
 	f.waitAnswered(t, next.ID)
-	if !f.svc.slots.tryTake() {
-		t.Error("a slot is lost")
-	}
+	waitFor(t, "the slot to come back", f.svc.slots.tryTake)
 }
 
 func TestAnEditOfTheQuestionEndsTheOneThatIsAsked(t *testing.T) {

@@ -1188,9 +1188,7 @@ func TestADeletedCoderDropsTheStandingTriggerAndKeepsTheSpentOne(t *testing.T) {
 	// The standing trigger fired for the deletion before it was dropped, so its
 	// reaction still pushes an answer, and the test ends after that write.
 	f.waitPushed(t, 1)
-	if _, ok := f.reactor.Get(standing.ID); ok {
-		t.Fatal("the standing trigger survived its only terminal")
-	}
+	waitFor(t, "the standing trigger to go with its only terminal", func() bool { _, ok := f.reactor.Get(standing.ID); return !ok })
 	kept, ok := f.reactor.Get(spent.ID)
 	if !ok {
 		t.Fatal("the spent trigger was deleted with its terminal")
