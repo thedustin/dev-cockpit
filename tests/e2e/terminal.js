@@ -28,6 +28,9 @@ L.runFeature("TERMINAL", async ({ engine, browser, page, run, mobilePage, bag })
   let shellUrl = null;
   let shellUrl2 = null;
   let shellUrl3 = null;
+  // The prompt names the host and the directory, so where the typed text wraps
+  // is the instance's: the mirror's rows are joined before the text is looked up.
+  const promptHolds = (p, text) => p.waitForFunction((want) => (document.querySelector(".attach-selection")?.textContent || "").replaceAll("\n", "").includes(want), text, { timeout: 8000 });
   try {
     await L.createProject(page, project);
     shellUrl = await L.createShell(page, project);
@@ -85,9 +88,7 @@ L.runFeature("TERMINAL", async ({ engine, browser, page, run, mobilePage, bag })
         area.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
       }, marker);
       await reqP;
-      let text = "";
-      for (let i = 0; i < 12; i++) { text = await page.evaluate(() => { const m = document.querySelector(".attach-selection"); return m ? m.textContent || "" : ""; }); if (text.includes(marker)) break; await sleep(400); }
-      assert(text.includes(marker), `dash paste never reached the pane (len ${text.length})`);
+      await promptHolds(page, marker);
       await page.keyboard.press("Control+C");
       await sleep(600);
     });
@@ -362,9 +363,7 @@ L.runFeature("TERMINAL", async ({ engine, browser, page, run, mobilePage, bag })
       const reqP = mp.waitForRequest((r) => /\/input$/.test(r.url()) && r.method() === "POST", { timeout: 8000 });
       await mp.keyboard.insertText(marker);
       await reqP;
-      let text = "";
-      for (let i = 0; i < 12; i++) { text = await mp.evaluate(() => { const m = document.querySelector(".attach-selection"); return m ? m.textContent || "" : ""; }); if (text.includes(marker)) break; await sleep(400); }
-      assert(text.includes(marker), `dash text never reached the pane (len ${text.length})`);
+      await promptHolds(mp, marker);
       // Runs into a command-not-found, which clears the prompt for the next check.
       await mp.keyboard.press("Enter");
       await sleep(600);
