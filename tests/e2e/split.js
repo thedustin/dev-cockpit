@@ -405,6 +405,7 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
         await page.setViewportSize({ width: size.width, height: 330 });
         await page.goto(`${L.BASE}/splits/${gid}?focus=${ids[1]}`, { waitUntil: "domcontentloaded" });
         await page.waitForSelector(".attach-split-pane .xterm-screen canvas", { timeout: 15000 });
+        await page.waitForSelector(`.dc-app > .dc-ctx ${groupTabSel.split(" ").pop()}`, { state: "attached", timeout: 8000 });
         await sleep(800);
         await page.$eval(".dc-app > .dc-ctx .dc-ctx-body", (b) => { b.scrollTop = b.scrollHeight; });
         assert(!(await seen()), "the split row does not leave the column");
@@ -549,14 +550,15 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
       );
       const cols = await page.$eval("terminal-split", (el) => el.style.getPropertyValue("--dc-split-cols").trim());
       assert(cols === "2", `grid columns after stacking: ${cols}`);
-      await sleep(1500);
-      const heightAfter = await splitHeight();
-      assert(Math.abs(heightAfter - heightBefore) <= 2, `page height moved from ${heightBefore} to ${heightAfter}`);
       // The column is shared: the two stacked terminals fit into the height
       // the single one had, minus the second pane head.
-      const screens = await screenHeights();
+      let screens = {};
+      const fits = () => screens[thirdId] > 0 && screens[thirdId] < tallBefore * 0.75 && screens[ids[1]] > tallBefore * 0.9;
+      for (let i = 0; i < 80 && !fits(); i += 1) { await sleep(100); screens = await screenHeights(); }
+      const heightAfter = await splitHeight();
+      assert(Math.abs(heightAfter - heightBefore) <= 2, `page height moved from ${heightBefore} to ${heightAfter}`);
       assert(
-        screens[thirdId] > 0 && screens[thirdId] < tallBefore * 0.75 && screens[ids[1]] > tallBefore * 0.9,
+        fits(),
         `stacked ${screens[thirdId]} / ${screens[ids[0]]} against the full column ${screens[ids[1]]} (was ${tallBefore})`,
       );
       return `${heightBefore}px stays ${heightAfter}px`;
@@ -771,9 +773,7 @@ L.runFeature("SPLIT VIEW", async ({ browser, page, run, mobilePage, engine }) =>
       await page.waitForSelector(".swal2-input", { timeout: 4000 });
       await page.fill(".swal2-input", `duo-${tag.slice(-4)}`);
       await page.click(".swal2-confirm");
-      await sleep(1000);
-      let label = await page.getAttribute(groupTabSel, "data-tab-name");
-      assert(label === `duo-${tag.slice(-4)}`, `label after rename: ${label}`);
+      await page.waitForSelector(`${groupTabSel}[data-tab-name="duo-${tag.slice(-4)}"]`, { state: "attached", timeout: 8000 });
       await page.waitForFunction(
         (name) => document.querySelector("[data-split-title]")?.textContent.trim() === name
           && document.title.startsWith(name),
