@@ -745,6 +745,13 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
     await page.waitForSelector("[data-editor-docker-status]:not([hidden])", { timeout: 15000 });
   });
 
+  // A refresh paints the sheet anew and leads out of a drilled level.
+  const openStillSheet = async () => {
+    await L.holdEvents(page, "docker");
+    await Promise.all([page.waitForResponse((r) => r.url().endsWith("/editor/docker"), { timeout: 8000 }), page.keyboard.press("Control+Shift+D")]);
+    await page.waitForSelector("[data-editor-docker-list] .dropdown-item", { timeout: 8000 });
+    await sleep(700);
+  };
   // The sheet is a list of rows and the keyboard walks it: it opens with the
   // filter in its head focused and the first row marked as what Enter would
   // run, the first arrow leads onto the second row, the arrows step over the
@@ -769,9 +776,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
       const el = document.querySelector("[data-editor-sheet-body] .selected");
       return el ? el.textContent.replace(/\s+/g, " ").trim() : null;
     });
-    await page.keyboard.press("Control+Shift+D");
-    await page.waitForSelector("[data-editor-docker-list] .dropdown-item", { timeout: 8000 });
-    await sleep(700);
+    await openStillSheet();
     const list = await rows();
     const opened = await focus();
     assert(opened.filter, `the sheet opened with the focus on "${opened.text}" instead of its filter`);
@@ -810,12 +815,8 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
     await sleep(200);
     const hovered = await cell.evaluate((el) => getComputedStyle(el).backgroundColor);
     assert(hovered === painted.bg, `hover paints ${hovered} and the keyboard ${painted.bg}`);
-    const sideways = await page.evaluate(() => {
-      const body = document.querySelector("[data-editor-sheet-body]");
-      return { client: body.clientWidth, scroll: body.scrollWidth };
-    });
-    assert(sideways.scroll <= sideways.client + 1,
-      `the sheet scrolls sideways: ${sideways.client} wide, ${sideways.scroll} to scroll`);
+    const sideways = await page.$eval("[data-editor-sheet-body]", (body) => ({ client: body.clientWidth, scroll: body.scrollWidth }));
+    assert(sideways.scroll <= sideways.client + 1, `the sheet scrolls sideways: ${sideways.client} wide, ${sideways.scroll} to scroll`);
 
     await page.evaluate(() => document.querySelector("[data-editor-docker-list] [data-docker-container]").focus());
     await page.keyboard.press("Enter");
@@ -844,9 +845,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
       empty: document.querySelector("[data-editor-sheet-empty]").getClientRects().length > 0,
       focused: document.activeElement === document.querySelector("[data-editor-sheet-filter]"),
     }));
-    await page.keyboard.press("Control+Shift+D");
-    await page.waitForSelector("[data-editor-docker-list] .dropdown-item", { timeout: 8000 });
-    await sleep(700);
+    await openStillSheet();
     const all = await shown();
     const head = all.find((t) => /running/.test(t));
     assert(head, `the stack line is missing from ${JSON.stringify(all)}`);
@@ -900,6 +899,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
   });
 
   await run("a reconnect pulls the docker state into the editor", async () => {
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("[data-editor-docker-status]:not([hidden])", { timeout: 8000 });
     await page.waitForFunction(() => document.querySelector("[data-editor-docker-status-text]")?.textContent === "1/1", null, { timeout: 15000 });
     const containerId = await page.evaluate(async () => {
