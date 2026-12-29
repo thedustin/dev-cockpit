@@ -180,6 +180,7 @@ async function apiClient() {
 // The scratch stack the delete check owns: the fixture image, so nothing is
 // pulled, and no published port, so it cannot collide with the fixture.
 const SCRATCH_COMPOSE = "services:\n  web:\n    image: nginx:alpine\n";
+const SLOW_DOWN_COMPOSE = `${SCRATCH_COMPOSE}    entrypoint: ["sleep", "3600"]\n    stop_grace_period: 8s\n`; // the sleep ignores the stop signal, the down takes the grace period
 // Two services out of the same local image, one of which is over before the
 // list is read: what the order check needs is a stopped container next to a
 // running one, in a project of its own.
@@ -600,7 +601,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
   await run("deleting a project brings its stack down, the row works while it does", async () => {
     const scratch = `dcdel-${Date.now().toString(36)}`;
     await L.createProject(page, scratch);
-    const wrote = await postAs(page, `/projects/${scratch}/editor/file`, { path: "compose.yaml", content: SCRATCH_COMPOSE });
+    const wrote = await postAs(page, `/projects/${scratch}/editor/file`, { path: "compose.yaml", content: SLOW_DOWN_COMPOSE });
     assert(wrote.ok, `writing the scratch compose file answered ${wrote.status}`);
     const up = await postAs(page, `/projects/${scratch}/docker/compose`, { stack: "", action: "up" });
     assert(up.ok, `compose up on the scratch project answered ${up.status}`);
