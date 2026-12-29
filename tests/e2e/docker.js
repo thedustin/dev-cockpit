@@ -264,9 +264,9 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
       assert(up.ok, `compose up on the scratch project answered ${up.status}`);
       const chips = page.locator(`#project-${scratch} [data-chip-kind="docker"]`);
       await page.waitForFunction((id) => {
-        const list = document.querySelectorAll(`#project-${id} [data-chip-kind="docker"]`);
-        return list.length === 2 && Array.from(list).some((c) => c.classList.contains("is-idle"));
-      }, scratch, { timeout: 90000 });
+        const idle = (name) => document.querySelector(`#project-${id} [data-chip-name="${name}"]`)?.classList.contains("is-idle");
+        return idle("a-stopped") === true && idle("z-running") === false;
+      }, scratch, { timeout: 90000 }); // before their start both are idle and stand by name
       const names = await chips.evaluateAll((list) => list.map((c) => c.dataset.chipName));
       assert(names.join(",") === "z-running,a-stopped", `the chips stand as ${names.join(", ")}`);
 
@@ -275,6 +275,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
       await page.waitForSelector("[data-editor-docker-status]:not([hidden])", { timeout: 15000 });
       await page.click("[data-editor-docker-status]");
       await page.waitForSelector("[data-editor-sheet]:not([hidden])", { timeout: 4000 });
+      await page.locator("[data-editor-docker-list] [data-docker-container]").nth(1).waitFor({ timeout: 8000 });
       const cells = await page.locator("[data-editor-docker-list] [data-docker-container]").allTextContents();
       const first = cells.findIndex((t) => /z-running/.test(t));
       const second = cells.findIndex((t) => /a-stopped/.test(t));
@@ -284,9 +285,7 @@ L.runFeature("DOCKER", async ({ engine, browser, page, run, mobilePage, bag }) =
       await page.goto(`${BASE}/projects`, { waitUntil: "domcontentloaded" });
       await dismissUpdate(page);
       await page.locator(`#project-${scratch} form[action="/projects/delete"] button`).click();
-      await page.waitForSelector(".swal2-confirm", { state: "visible", timeout: 8000 });
-      await sleep(150);
-      await page.click(".swal2-confirm");
+      await L.confirmSwal(page);
       await page.waitForSelector(`#project-${scratch}`, { state: "detached", timeout: 180000 });
     }
   });
