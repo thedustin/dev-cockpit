@@ -74,7 +74,8 @@ Each area of the cockpit is described below.
   ### Assistants
 
   * **Conversations**: Any number of assistants, each with its own thread, running on a supported and installed coder CLI.
-    They share one memory of what they were told.
+  * **Memory**: Facts you tell an assistant to remember or add yourself. All assistants share them, coders in a
+    project and global triggers do not get them.
   * **Pins**: Pin a message from its head. A bar over the thread steps through the pins. Its list shows all of them.
     Pins are stored per assistant and show on every device.
   * **Templates**: Messages you send again and again, kept once in a sheet beside the memory and inserted from the message box with a tap or Ctrl+Alt+P. A `{{name}}` placeholder asks for its value before the text goes in.

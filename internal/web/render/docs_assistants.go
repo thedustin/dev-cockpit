@@ -26,7 +26,15 @@ func docsAssistantsTopic() DocsTopic {
 				Title:    "It remembers you",
 				Tag:      "Memory",
 				TagClass: "bg-blue-lt",
-				Desc:     `Say remember that and it writes it down. The brain <i class="ti ti-brain align-text-bottom" aria-hidden="true"></i> in the list's head opens what it knows, to read and to correct, the pencil edits a memory in place. The add form and the edit save with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> from any field, <kbd>Enter</kbd> in the text starts a new line. The memory is shared, so what you tell one they all know.`,
+				Desc:     `Memory holds short facts that every assistant should know, like the language you want answers in or what a name stands for. Write “Remember that …” to an assistant and it saves the fact. It is told to save only what you ask it to. The brain <i class="ti ti-brain align-text-bottom" aria-hidden="true"></i> above the list of assistants opens the memory. There you add, edit and delete facts yourself. The add form and the edit save with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> from any field, <kbd>Enter</kbd> in the text starts a new line.`,
+			},
+			{
+				Title: "Who gets the memory, and when",
+				Desc:  `All assistants share one memory. The checks on their coders and their own triggers get it too. The cockpit writes it into each assistant's instructions, not into your messages. A new assistant knows it from its first answer. After a change the cockpit updates the instructions before the next answer. When a conversation that already runs reads them again depends on its coder. Coders in a project and global triggers do not get the memory. A coder started by an assistant knows of it only what the assistant writes in its prompt. A guest of a shared link cannot open the memory, but an answer can contain something from it.`,
+			},
+			{
+				Title: "Memory or something else",
+				Desc:  `A rule for every coder in one project goes in that project's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, whichever the coder reads. A rule for all projects goes in Settings &rarr; Coder &rarr; Instructions, one file per coder. Assistants on that coder follow it too. A role you use again, like a reviewer, is an agent under Settings &rarr; Coder &rarr; Agents. You pick it when you start a coder, except with Codex. A message you send again and again is a template. A task that should run on an event or a schedule is a trigger.`,
 			},
 			{
 				Title:    "Messages you send again and again",

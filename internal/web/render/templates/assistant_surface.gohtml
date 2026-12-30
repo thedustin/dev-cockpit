@@ -184,7 +184,7 @@
      assistant: a dropdown with several coders and the message-plus icon, a
      plain button with one. */}}
 {{define "assistant_new_button.gohtml"}}
-{{$base := "New assistant, the memory comes along"}}
+{{$base := "New assistant with the shared memory"}}
 {{$toggleBase := $base}}{{if .Models}}{{$toggleBase = "This assistant's models"}}{{end}}
 {{$label := $base}}{{if .ContextPercent}}{{$label = printf "%s. Context %d percent" $base .ContextPercent}}{{end}}
 {{$pending := "Compacted, the next answer shows how full the context is."}}

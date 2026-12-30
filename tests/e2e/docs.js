@@ -106,6 +106,17 @@ L.runFeature("DOCS", async ({ page, run }) => {
     }
   });
 
+  await run("the assistants topic says who gets the memory and when, and what belongs elsewhere", async () => {
+    const heads = await page.locator("section#assistants .list-group-item").allInnerTexts();
+    const row = (title) => heads.find((text) => text.startsWith(title)) || "";
+    for (const [title, wants] of [
+      ["Who gets the memory, and when", ["their own triggers get it too", "before the next answer", "depends on its coder", "Coders in a project and global triggers do not get the memory"]],
+      ["Memory or something else", ["CLAUDE.md", "AGENTS.md", "Instructions", "Agents", "except with Codex", "template", "trigger"]],
+    ]) {
+      for (const want of wants) assert(row(title).includes(want), `the row ${title} misses ${JSON.stringify(want)}: ${row(title)}`);
+    }
+  });
+
   await run("the assistants topic describes the template picker with its icon, both shortcuts, the placeholder form and Save as template", async () => {
     await page.goto(`${BASE}/docs`, { waitUntil: "domcontentloaded" });
     const row = await page.evaluate(() => {
