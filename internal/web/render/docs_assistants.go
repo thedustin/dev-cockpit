@@ -34,7 +34,7 @@ func docsAssistantsTopic() DocsTopic {
 			},
 			{
 				Title: "Memory or something else",
-				Desc:  `A rule for every coder in one project goes in that project's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, whichever the coder reads. A rule for all projects goes in Settings &rarr; Coder &rarr; Instructions, one file per coder. Assistants on that coder follow it too. A role you use again, like a reviewer, is an agent under Settings &rarr; Coder &rarr; Agents. You pick it when you start a coder, except with Codex. A message you send again and again is a template. A task that should run on an event or a schedule is a trigger.`,
+				Desc:  `A rule for every coder in one project goes in that project's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, whichever the coder reads. A rule for all projects, like “write fewer code comments”, goes in Settings &rarr; Coder &rarr; Instructions. Each coder has its own instructions, so add the rule for every coder you use. Assistants on that coder follow it too. A role you use again, like a reviewer, is an agent under Settings &rarr; Coder &rarr; Agents. You pick it when you start a coder, except with Codex. A message you send again and again is a template. A task that should run on an event or a schedule is a trigger.`,
 			},
 			{
 				Title:    "Messages you send again and again",

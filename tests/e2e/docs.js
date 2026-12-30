@@ -111,7 +111,7 @@ L.runFeature("DOCS", async ({ page, run }) => {
     const row = (title) => heads.find((text) => text.startsWith(title)) || "";
     for (const [title, wants] of [
       ["Who gets the memory, and when", ["their own triggers get it too", "before the next answer", "depends on its coder", "Coders in a project and global triggers do not get the memory"]],
-      ["Memory or something else", ["CLAUDE.md", "AGENTS.md", "Instructions", "Agents", "except with Codex", "template", "trigger"]],
+      ["Memory or something else", ["CLAUDE.md", "AGENTS.md", "write fewer code comments", "for every coder you use", "Instructions", "Agents", "except with Codex", "template", "trigger"]],
     ]) {
       for (const want of wants) assert(row(title).includes(want), `the row ${title} misses ${JSON.stringify(want)}: ${row(title)}`);
     }
